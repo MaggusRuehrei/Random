@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filmsammlung</title>
+<meta name="description" content="Filme eingeben, FSK-Freigabe und Genre automatisch online suchen lassen, sortieren, filtern und als Excel-Datei exportieren.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#ffffff,#141015);--ink:light-dark(#17121a,#f3eef2);--mut:light-dark(#62586a,#b3a8b6);
+  --line:light-dark(#e6dfe6,#2e2530);--zone:light-dark(#f7f2f5,#1d171e);--red:#8c1028;--red2:light-dark(#8c1028,#e2506b);
+  --f0:#ffffff;--f6:#ffd800;--f12:#2fa84f;--f16:#1f6fd1;--f18:#d7262e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--red);color:#fff;padding:22px 16px 26px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+header .wrap{padding:0}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;font-weight:800}
+header p{margin:0;max-width:68ch;opacity:.9}
+.legend{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+main{padding:18px 0 40px}
+section{margin-bottom:18px}
+.add{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:14px;background:var(--zone);border:1px solid var(--line);border-radius:12px;padding:14px}
+@media(max-width:760px){.add{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:600;font-size:14px;display:block;margin-bottom:4px}
+textarea,input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;width:100%}
+textarea{min-height:112px;resize:vertical}
+button,.btn{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--red2);outline-offset:2px}
+.side{display:flex;flex-direction:column;gap:8px}
+.hint{font-size:13px;color:var(--mut);margin:4px 0 0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar>input{flex:1 1 220px;width:auto}
+.bar>select{width:auto}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{min-height:44px;min-width:56px;justify-content:center;font-weight:800}
+.chip[aria-pressed=false]{opacity:.35}
+.fsk{display:inline-flex;align-items:center;justify-content:center;min-width:44px;height:30px;padding:0 6px;border-radius:6px;font-weight:800;font-size:14px;border:1px solid #0003;color:#111}
+.fsk.f0{background:var(--f0)}.fsk.f6{background:var(--f6)}.fsk.f12{background:var(--f12);color:#fff}.fsk.f16{background:var(--f16);color:#fff}.fsk.f18{background:var(--f18);color:#fff}
+.fsk.fx{background:transparent;color:var(--mut);border-style:dashed;border-color:var(--line)}
+.stats{display:flex;gap:6px 18px;flex-wrap:wrap;font-size:14px;color:var(--mut);margin:10px 0}
+.stats b{color:var(--ink);font-size:20px}
+.progress{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px;display:none}
+.progress i{display:block;height:100%;width:0;background:var(--red2);transition:width .2s}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:var(--zone);font-size:13px;white-space:nowrap;position:sticky;top:0}
+th button{border:0;background:none;min-height:32px;padding:0;font-size:13px;font-weight:800;color:var(--ink)}
+th button[data-dir]::after{content:attr(data-dir);margin-left:4px;color:var(--red2)}
+td.t b{display:block}
+td.t small,td small{color:var(--mut);display:block;font-size:13px}
+tr.grp td{background:var(--zone);font-weight:800;font-size:15px}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:20px;background:var(--zone);border:1px solid var(--line);margin:0 4px 4px 0;white-space:nowrap}
+.acts{white-space:nowrap}
+.acts button{min-height:36px;padding:4px 8px;font-size:13px}
+.err{color:var(--red2);font-weight:600}
+.load{color:var(--mut)}
+.empty{padding:40px 16px;text-align:center;color:var(--mut)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:0;width:min(560px,94vw)}
+dialog::backdrop{background:#0008}
+dialog form{padding:18px;display:grid;gap:10px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+dialog .full{grid-column:1/-1}
+dialog h2{margin:0;font-size:22px}
+details{background:var(--zone);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer;font-weight:600;min-height:28px}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:15px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 10px;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack tr.grp td{padding-inline-start:10px}.stack tr.grp td::before{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').tHead?.rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Filmsammlung</h1>
+  <p>Filmtitel eingeben – FSK-Freigabe, Genre, Jahr und Regie werden automatisch online gesucht. Danach sortieren, filtern, gruppieren und als Excel-Datei (.xlsx) speichern.</p>
+  <div class="legend">
+    <span class="fsk f0">FSK 0</span><span class="fsk f6">FSK 6</span><span class="fsk f12">FSK 12</span><span class="fsk f16">FSK 16</span><span class="fsk f18">FSK 18</span>
+  </div>
+</div></header>
+
+<main class="wrap">
+  <section class="add">
+    <div>
+      <label for="titles">Filme hinzufügen – ein Titel pro Zeile</label>
+      <textarea id="titles" placeholder="Der König der Löwen&#10;Titanic (1997)&#10;Der Pate&#10;Inception"></textarea>
+      <p class="hint">Tipp: Jahr in Klammern hinzufügen, wenn es mehrere Filme mit gleichem Titel gibt, z.&nbsp;B. «Dune (2021)».</p>
+      <div class="progress" id="prog"><i></i></div>
+    </div>
+    <div class="side">
+      <button class="pri" id="go">Suchen &amp; hinzufügen</button>
+      <label class="btn" for="file" style="margin:0;font-weight:600">Liste importieren (.xlsx / .csv / .txt)</label>
+      <input type="file" id="file" accept=".xlsx,.xls,.csv,.txt" hidden>
+      <button id="xlsx">Als Excel exportieren (.xlsx)</button>
+      <button id="csv">Als CSV exportieren</button>
+    </div>
+  </section>
+
+  <section>
+    <div class="bar">
+      <input id="q" type="search" placeholder="In der Liste suchen (Titel, Regie, Genre …)" aria-label="In der Liste suchen">
+      <select id="genre" aria-label="Genre filtern"><option value="">Alle Genres</option></select>
+      <select id="group" aria-label="Gruppieren">
+        <option value="">Nicht gruppieren</option>
+        <option value="fsk">Nach FSK gruppieren</option>
+        <option value="genre">Nach Genre gruppieren</option>
+      </select>
+    </div>
+    <div class="bar" style="margin-top:8px">
+      <div class="chips" id="chips" aria-label="FSK filtern"></div>
+      <span style="flex:1"></span>
+      <button id="refetch">Fehlende Infos neu suchen</button>
+      <button id="clear">Liste leeren</button>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="scroll">
+      <table class="stack" id="tbl">
+        <thead><tr id="head"></tr></thead>
+        <tbody id="body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details>
+    <summary>Datenquellen &amp; Einstellungen</summary>
+    <p>Standardmässig werden die Daten ohne Anmeldung aus <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a> (Wikipedia-Datenbank) geladen: deutscher Titel, FSK-Freigabe, Genres, Jahr, Regie, Laufzeit, Land.</p>
+    <p>Für bessere Trefferquote und zusätzlich die <b>Schweizer Altersfreigabe (CH)</b> kann optional ein kostenloser <a href="https://www.themoviedb.org/settings/api" target="_blank" rel="noopener">TMDB-API-Schlüssel</a> eingetragen werden. Er wird nur in diesem Browser gespeichert.</p>
+    <label for="tmdb">TMDB-API-Schlüssel (optional, v3-Key oder v4-Token)</label>
+    <input id="tmdb" type="password" autocomplete="off" placeholder="z. B. 1a2b3c…">
+    <p class="hint">In der Schweiz gelten im Kino und Handel meist dieselben Altersstufen wie die FSK. Hinweis: Online-Daten können lückenhaft sein – jeder Eintrag lässt sich über «Bearbeiten» korrigieren.</p>
+  </details>
+</main>
+
+<dialog id="dlg">
+  <form method="dialog" id="dform">
+    <h2 class="full">Film bearbeiten</h2>
+    <div class="full" id="candWrap">
+      <label for="dCand">Anderen Treffer wählen</label>
+      <select id="dCand"></select>
+    </div>
+    <div class="full"><label for="dTitle">Titel</label><input id="dTitle"></div>
+    <div><label for="dYear">Jahr</label><input id="dYear" inputmode="numeric"></div>
+    <div><label for="dFsk">FSK</label>
+      <select id="dFsk"><option value="">unbekannt</option><option>0</option><option>6</option><option>12</option><option>16</option><option>18</option></select></div>
+    <div class="full"><label for="dGenres">Genres (mit Komma getrennt)</label><input id="dGenres"></div>
+    <div class="full"><label for="dDir">Regie</label><input id="dDir"></div>
+    <div class="full"><label for="dNote">Notiz / eigene Kategorie</label><input id="dNote"></div>
+    <div class="full bar" style="justify-content:flex-end">
+      <button value="cancel" formnovalidate>Abbrechen</button>
+      <button value="ok" class="pri">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const KEY = 'filmsammlung.v1', TKEY = 'filmsammlung.tmdb';
+const FSKS = [0, 6, 12, 16, 18];
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+let movies = [];
+try { movies = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) {}
+movies.forEach(m => { if (m.status === 'loading') m.status = 'pending'; });
+let sort = { key: 'title', dir: 1 };
+const fskOn = new Set([...FSKS, 'x']);
+let tmdbKey = '';
+try { tmdbKey = localStorage.getItem(TKEY) || ''; } catch (e) {}
+$('#tmdb').value = tmdbKey;
+
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(movies)); } catch (e) {} };
+let tt;
+const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('on'), 3200); };
+
+/* ---------- Genre-Normalisierung (Wikidata liefert z. B. «Actionfilm», «Filmdrama») ---------- */
+const GMAP = { 'kriminalfilm':'Krimi', 'animationsfilm':'Animation', 'zeichentrickfilm':'Animation', 'computeranimationsfilm':'Animation',
+  'filmdrama':'Drama', 'drama':'Drama', 'filmkomödie':'Komödie', 'komödie':'Komödie', 'liebesfilm':'Liebesfilm', 'romanze':'Liebesfilm',
+  'science-fiction-film':'Science-Fiction', 'sciencefictionfilm':'Science-Fiction', 'fantasyfilm':'Fantasy', 'horrorfilm':'Horror',
+  'thriller':'Thriller', 'psychothriller':'Thriller', 'actionfilm':'Action', 'abenteuerfilm':'Abenteuer', 'kinderfilm':'Kinderfilm',
+  'familienfilm':'Familie', 'dokumentarfilm':'Dokumentation', 'kriegsfilm':'Krieg', 'western':'Western', 'musikfilm':'Musik',
+  'musical':'Musical', 'historienfilm':'Historie', 'biografischer film':'Biografie', 'filmbiografie':'Biografie', 'biopic':'Biografie',
+  'mysteryfilm':'Mystery', 'superheldenfilm':'Superhelden', 'tragikomödie':'Tragikomödie', 'jugendfilm':'Jugendfilm',
+  'katastrophenfilm':'Katastrophe', 'sportfilm':'Sport', 'martial-arts-film':'Martial Arts', 'gangsterfilm':'Krimi', 'neo-noir':'Neo-Noir',
+  'film noir':'Film noir', 'slasher-film':'Horror', 'splatterfilm':'Horror', 'erotikfilm':'Erotik', 'heist-movie':'Krimi',
+  'action':'Action', 'adventure':'Abenteuer', 'animation':'Animation', 'comedy':'Komödie', 'crime':'Krimi', 'documentary':'Dokumentation',
+  'family':'Familie', 'fantasy':'Fantasy', 'history':'Historie', 'horror':'Horror', 'music':'Musik', 'mystery':'Mystery',
+  'romance':'Liebesfilm', 'science fiction':'Science-Fiction', 'war':'Krieg', 'tv-film':'TV-Film', 'tv movie':'TV-Film',
+  'liebesfilm/romanze':'Liebesfilm', 'kriegsfilm/krieg':'Krieg' };
+const normGenre = g => {
+  g = String(g || '').trim(); if (!g) return '';
+  const k = g.toLowerCase();
+  if (GMAP[k]) return GMAP[k];
+  let r = g.replace(/[-\s]?[Ff]ilm$/, '').replace(/^Film/, '').trim();
+  if (r.length < 3) r = g;
+  return r.charAt(0).toUpperCase() + r.slice(1);
+};
+const uniq = a => [...new Set(a.filter(Boolean))];
+
+/* ---------- FSK aus Text lesen ---------- */
+const parseFsk = list => {
+  let best = null;
+  for (const s of list) {
+    const t = String(s || '');
+    let v = null;
+    if (/keine jugendfreigabe|not approved|nicht freigegeben/i.test(t)) v = 18;
+    else if (/ohne alters/i.test(t)) v = 0;
+    else { const m = t.match(/\b(0|6|12|16|18)\b/); if (m) v = +m[1]; }
+    if (v != null && (best == null || v > best)) best = v;
+  }
+  return best;
+};
+
+/* ---------- Online-Abfragen ---------- */
+async function getJSON(url, opt) {
+  const r = await fetch(url, opt);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function wdSearch(q) {
+  const u = 'https://www.wikidata.org/w/api.php?action=wbsearchentities&format=json&origin=*&type=item&limit=20&language=de&uselang=de&search=' + encodeURIComponent(q);
+  const j = await getJSON(u);
+  return (j.search || []).map(s => ({ qid: s.id, label: s.label || s.id, desc: s.description || '' }));
+}
+async function wdDetails(qids) {
+  if (!qids.length) return [];
+  const q = `SELECT ?item ?sl (SAMPLE(?lde) AS ?de) (SAMPLE(?len) AS ?en) (SAMPLE(?orig) AS ?o) (MIN(?d) AS ?date)
+(GROUP_CONCAT(DISTINCT ?fl;separator="|") AS ?fsk) (GROUP_CONCAT(DISTINCT ?gl;separator="|") AS ?gen)
+(GROUP_CONCAT(DISTINCT ?dl;separator="|") AS ?dir) (GROUP_CONCAT(DISTINCT ?cl;separator="|") AS ?land)
+(SAMPLE(?dur) AS ?min) (SAMPLE(?im) AS ?imdb) WHERE {
+ VALUES ?item { ${qids.map(x => 'wd:' + x).join(' ')} }
+ ?item wdt:P31/wdt:P279* wd:Q11424 .
+ ?item wikibase:sitelinks ?sl .
+ OPTIONAL { ?item rdfs:label ?lde FILTER(LANG(?lde)="de") }
+ OPTIONAL { ?item rdfs:label ?len FILTER(LANG(?len)="en") }
+ OPTIONAL { ?item wdt:P1476 ?orig }
+ OPTIONAL { ?item wdt:P577 ?d }
+ OPTIONAL { ?item wdt:P1981 ?f . ?f rdfs:label ?fl FILTER(LANG(?fl) IN ("de","en")) }
+ OPTIONAL { ?item wdt:P136 ?g . ?g rdfs:label ?gl FILTER(LANG(?gl)="de") }
+ OPTIONAL { ?item wdt:P57 ?di . ?di rdfs:label ?dl FILTER(LANG(?dl) IN ("de","en","mul")) }
+ OPTIONAL { ?item wdt:P495 ?c . ?c rdfs:label ?cl FILTER(LANG(?cl)="de") }
+ OPTIONAL { ?item wdt:P2047 ?dur }
+ OPTIONAL { ?item wdt:P345 ?im }
+} GROUP BY ?item ?sl`;
+  const j = await getJSON('https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(q), { headers: { Accept: 'application/sparql-results+json' } });
+  const v = (b, k) => b[k] ? b[k].value : '';
+  const sp = s => uniq(String(s || '').split('|').map(x => x.trim()));
+  return j.results.bindings.map(b => {
+    const date = v(b, 'date');
+    return {
+      qid: v(b, 'item').split('/').pop(),
+      sitelinks: +v(b, 'sl') || 0,
+      title: v(b, 'de') || v(b, 'en') || v(b, 'o'),
+      orig: v(b, 'o'),
+      year: date ? +date.slice(0, date.startsWith('-') ? 5 : 4) || '' : '',
+      fsk: parseFsk(sp(v(b, 'fsk'))),
+      fskRaw: sp(v(b, 'fsk')).join(', '),
+      genres: uniq(sp(v(b, 'gen')).map(normGenre)),
+      director: sp(v(b, 'dir')).join(', '),
+      country: sp(v(b, 'land')).join(', '),
+      duration: v(b, 'min') ? Math.round(+v(b, 'min')) : '',
+      imdb: v(b, 'imdb')
+    };
+  });
+}
+
+/* optional: TMDB */
+async function tmdb(path, params) {
+  const u = new URL('https://api.themoviedb.org/3/' + path);
+  Object.entries(params || {}).forEach(([k, x]) => x !== '' && x != null && u.searchParams.set(k, x));
+  const opt = {};
+  if (tmdbKey.length > 40) opt.headers = { Authorization: 'Bearer ' + tmdbKey, Accept: 'application/json' };
+  else u.searchParams.set('api_key', tmdbKey);
+  return getJSON(u.toString(), opt);
+}
+async function tmdbLookup(title, year, imdb) {
+  let id = null;
+  if (imdb) {
+    try { const f = await tmdb('find/' + imdb, { external_source: 'imdb_id', language: 'de-DE' }); id = f.movie_results?.[0]?.id; } catch (e) {}
+  }
+  if (!id) {
+    const s = await tmdb('search/movie', { query: title, year: year || '', language: 'de-DE', region: 'DE' });
+    id = s.results?.[0]?.id;
+    if (!id && year) { const s2 = await tmdb('search/movie', { query: title, language: 'de-DE' }); id = s2.results?.[0]?.id; }
+  }
+  if (!id) return null;
+  const d = await tmdb('movie/' + id, { language: 'de-DE', append_to_response: 'release_dates' });
+  const cert = cc => {
+    const r = (d.release_dates?.results || []).find(x => x.iso_3166_1 === cc);
+    const c = (r?.release_dates || []).map(x => x.certification).filter(Boolean);
+    return c.length ? c : null;
+  };
+  const de = cert('DE'), ch = cert('CH');
+  return {
+    tmdbId: id, title: d.title, orig: d.original_title, year: d.release_date ? +d.release_date.slice(0, 4) : '',
+    fsk: de ? parseFsk(de) : null, ch: ch ? uniq(ch).join(' / ') : '',
+    genres: (d.genres || []).map(g => normGenre(g.name)), duration: d.runtime || '', imdb: d.imdb_id || ''
+  };
+}
+
+const splitQuery = q => {
+  const m = q.match(/^(.*?)[\s,;–-]*\(\s*((?:18|19|20)\d{2})\s*\)\s*$/) || q.match(/^(.+?)\s+((?:18|19|20)\d{2})$/);
+  return m ? { title: m[1].trim(), year: +m[2] } : { title: q.trim(), year: null };
+};
+const score = (c, title, year) => {
+  let s = c.sitelinks;
+  const t = title.toLowerCase();
+  if ((c.title || '').toLowerCase() === t || (c.orig || '').toLowerCase() === t) s += 1000;
+  if (year && c.year === year) s += 5000;
+  else if (year && Math.abs((c.year || 0) - year) === 1) s += 2500;
+  return s;
+};
+
+async function findFilm(query) {
+  let { title, year } = splitQuery(query);
+  let hits = await wdSearch(title);
+  let films = await wdDetails(hits.map(h => h.qid));
+  if (year && !films.some(f => Math.abs((f.year || 0) - year) <= 1)) {
+    // z. B. «Blade Runner 2049»: Zahl gehört zum Titel
+    const hits2 = await wdSearch(query);
+    const f2 = await wdDetails(hits2.map(h => h.qid));
+    if (f2.length) { films = f2; title = query; year = null; }
+  }
+  films.sort((a, b) => score(b, title, year) - score(a, title, year));
+  return { films, title, year };
+}
+
+function applyFilm(m, f) {
+  Object.assign(m, { qid: f.qid, title: f.title || m.query, orig: f.orig, year: f.year, fsk: f.fsk, fskRaw: f.fskRaw,
+    genres: f.genres, director: f.director, country: f.country, duration: f.duration, imdb: f.imdb, ch: '', src: 'Wikidata' });
+}
+async function enrichTmdb(m) {
+  if (!tmdbKey) return;
+  try {
+    const t = await tmdbLookup(m.title || m.query, m.year, m.imdb);
+    if (!t) return;
+    if (m.status !== 'ok') { m.title = t.title; m.orig = t.orig; m.year = t.year; m.status = 'ok'; }
+    if (t.fsk != null) m.fsk = t.fsk;
+    if (t.ch) m.ch = t.ch;
+    if (t.genres.length) m.genres = uniq([...t.genres, ...(m.genres || [])]);
+    if (!m.duration && t.duration) m.duration = t.duration;
+    if (!m.imdb && t.imdb) m.imdb = t.imdb;
+    m.tmdbId = t.tmdbId;
+    m.src = m.src ? m.src + ' + TMDB' : 'TMDB';
+  } catch (e) { m.note2 = 'TMDB: ' + e.message; }
+}
+
+async function lookup(m) {
+  m.status = 'loading'; render();
+  try {
+    const { films } = await findFilm(m.query);
+    m.cands = films.slice(0, 12).map(f => ({ qid: f.qid, label: `${f.title}${f.year ? ' (' + f.year + ')' : ''}${f.director ? ' – ' + f.director : ''}` }));
+    if (films.length) {
+      const dup = movies.find(x => x !== m && x.qid && x.qid === films[0].qid);
+      applyFilm(m, films[0]);
+      m.status = 'ok';
+      if (dup) toast(`«${m.title}» ist bereits in der Liste.`);
+    } else m.status = 'notfound';
+    await enrichTmdb(m);
+  } catch (e) {
+    m.status = 'error'; m.err = e.message;
+  }
+  save(); render();
+}
+
+async function chooseCandidate(m, qid) {
+  m.status = 'loading'; render();
+  try {
+    const [f] = await wdDetails([qid]);
+    if (f) { applyFilm(m, f); m.status = 'ok'; await enrichTmdb(m); }
+  } catch (e) { m.status = 'error'; m.err = e.message; }
+  save(); render();
+}
+
+/* Warteschlange: max. 2 gleichzeitig, schont die Server */
+const queue = []; let running = 0, total = 0, done = 0;
+function enqueue(list) {
+  queue.push(...list); total += list.length; pump(); progress();
+}
+function pump() {
+  while (running < 2 && queue.length) {
+    const m = queue.shift(); running++;
+    lookup(m).finally(() => { running--; done++; progress(); pump(); });
+  }
+}
+function progress() {
+  const p = $('#prog');
+  if (done >= total) { p.style.display = 'none'; total = done = 0; return; }
+  p.style.display = 'block'; p.firstElementChild.style.width = (100 * done / total) + '%';
+}
+
+function addTitles(titles) {
+  const list = uniq(titles.map(t => String(t).trim()).filter(Boolean)).map(q => ({ id: uid(), query: q, title: q, genres: [], status: 'pending', fsk: null }));
+  if (!list.length) return;
+  movies.push(...list); save(); render(); enqueue(list);
+  toast(`${list.length} Film${list.length > 1 ? 'e' : ''} werden gesucht …`);
+}
+
+/* ---------- Darstellung ---------- */
+const COLS = [
+  ['title', 'Titel'], ['year', 'Jahr'], ['fsk', 'FSK'], ['genres', 'Genre'], ['director', 'Regie'], ['duration', 'Min.'], ['seen', 'Gesehen'], ['', '']
+];
+const fskBadge = v => v == null || v === '' ? '<span class="fsk fx" title="unbekannt">?</span>' : `<span class="fsk f${esc(v)}">FSK ${esc(v)}</span>`;
+const sortVal = (m, k) => k === 'genres' ? (m.genres || [])[0] || '' : k === 'fsk' ? (m.fsk == null ? 99 : m.fsk) : m[k] ?? '';
+
+function visible() {
+  const q = $('#q').value.trim().toLowerCase(), g = $('#genre').value;
+  return movies.filter(m => fskOn.has(m.fsk == null ? 'x' : m.fsk))
+    .filter(m => !g || (m.genres || []).includes(g))
+    .filter(m => !q || [m.title, m.orig, m.query, m.director, m.note, (m.genres || []).join(' ')].join(' ').toLowerCase().includes(q))
+    .sort((a, b) => {
+      const x = sortVal(a, sort.key), y = sortVal(b, sort.key);
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'de', { numeric: true })) * sort.dir;
+    });
+}
+
+function row(m) {
+  let t = `<b>${esc(m.title || m.query)}</b>`;
+  if (m.orig && m.orig !== m.title) t += `<small>${esc(m.orig)}</small>`;
+  if (m.status === 'loading' || m.status === 'pending') t += '<small class="load">wird gesucht …</small>';
+  if (m.status === 'notfound') t += '<small class="err">Nicht gefunden – über «Bearbeiten» selbst eintragen</small>';
+  if (m.status === 'error') t += `<small class="err">Fehler bei der Suche (${esc(m.err)})</small>`;
+  if (m.note) t += `<small>${esc(m.note)}</small>`;
+  const links = [m.qid && `<a href="https://www.wikidata.org/wiki/${esc(m.qid)}" target="_blank" rel="noopener">Wikidata</a>`,
+                 m.imdb && `<a href="https://www.imdb.com/title/${esc(m.imdb)}/" target="_blank" rel="noopener">IMDb</a>`].filter(Boolean).join(' · ');
+  if (links) t += `<small>${links}</small>`;
+  return `<tr data-id="${esc(m.id)}">
+    <td class="t">${t}</td>
+    <td>${esc(m.year)}</td>
+    <td>${fskBadge(m.fsk)}${m.ch ? `<small>CH: ${esc(m.ch)}</small>` : ''}</td>
+    <td>${(m.genres || []).map(g => `<span class="tag">${esc(g)}</span>`).join('')}</td>
+    <td>${esc(m.director)}</td>
+    <td>${esc(m.duration)}</td>
+    <td><input type="checkbox" data-act="seen" ${m.seen ? 'checked' : ''} aria-label="Gesehen" style="width:22px;height:22px"></td>
+    <td class="acts"><button data-act="edit">Bearbeiten</button> <button data-act="del" aria-label="Entfernen">✕</button></td>
+  </tr>`;
+}
+
+function render() {
+  $('#head').innerHTML = COLS.map(([k, l]) => k && k !== 'seen'
+    ? `<th><button data-sort="${k}" ${sort.key === k ? `data-dir="${sort.dir > 0 ? '▲' : '▼'}"` : ''}>${l}</button></th>`
+    : `<th>${l}</th>`).join('');
+
+  const counts = {}; FSKS.forEach(f => counts[f] = 0); counts.x = 0;
+  movies.forEach(m => counts[m.fsk == null ? 'x' : m.fsk]++);
+  $('#chips').innerHTML = [...FSKS, 'x'].map(f => `<button class="chip fsk ${f === 'x' ? 'fx' : 'f' + f}" data-fsk="${f}" aria-pressed="${fskOn.has(f)}" title="${f === 'x' ? 'Ohne FSK-Angabe' : 'FSK ' + f}">${f === 'x' ? '?' : f} · ${counts[f]}</button>`).join('');
+
+  const allG = uniq(movies.flatMap(m => m.genres || [])).sort((a, b) => a.localeCompare(b, 'de'));
+  const gs = $('#genre'), cur = gs.value;
+  gs.innerHTML = '<option value="">Alle Genres</option>' + allG.map(g => `<option ${g === cur ? 'selected' : ''}>${esc(g)}</option>`).join('');
+
+  const list = visible(), grp = $('#group').value;
+  const loading = movies.filter(m => m.status === 'loading' || m.status === 'pending').length;
+  $('#stats').innerHTML = `<span><b>${movies.length}</b> Filme</span><span><b>${list.length}</b> angezeigt</span><span><b>${movies.filter(m => m.seen).length}</b> gesehen</span>${loading ? `<span><b>${loading}</b> in Suche</span>` : ''}`;
+
+  let html = '';
+  if (!movies.length) html = `<tr><td colspan="8" class="empty">Noch keine Filme. Oben Titel eingeben und auf «Suchen &amp; hinzufügen» klicken.</td></tr>`;
+  else if (!list.length) html = `<tr><td colspan="8" class="empty">Kein Film passt zu den Filtern.</td></tr>`;
+  else if (grp === 'fsk') {
+    for (const f of [...FSKS, 'x']) {
+      const part = list.filter(m => (m.fsk == null ? 'x' : m.fsk) === f);
+      if (part.length) html += `<tr class="grp"><td colspan="8">${f === 'x' ? 'Ohne FSK-Angabe' : 'FSK ' + f} · ${part.length}</td></tr>` + part.map(row).join('');
+    }
+  } else if (grp === 'genre') {
+    const gl = uniq(list.flatMap(m => m.genres || [])).sort((a, b) => a.localeCompare(b, 'de'));
+    for (const g of gl) { const part = list.filter(m => m.genres.includes(g)); html += `<tr class="grp"><td colspan="8">${esc(g)} · ${part.length}</td></tr>` + part.map(row).join(''); }
+    const none = list.filter(m => !(m.genres || []).length);
+    if (none.length) html += `<tr class="grp"><td colspan="8">Ohne Genre · ${none.length}</td></tr>` + none.map(row).join('');
+  } else html = list.map(row).join('');
+  $('#body').innerHTML = html;
+}
+
+/* ---------- Bearbeiten-Dialog ---------- */
+let editing = null;
+function openEdit(m) {
+  editing = m;
+  $('#dTitle').value = m.title || ''; $('#dYear').value = m.year || ''; $('#dFsk').value = m.fsk == null ? '' : m.fsk;
+  $('#dGenres').value = (m.genres || []).join(', '); $('#dDir').value = m.director || ''; $('#dNote').value = m.note || '';
+  const c = m.cands || [];
+  $('#candWrap').hidden = c.length < 2;
+  $('#dCand').innerHTML = c.map(x => `<option value="${esc(x.qid)}" ${x.qid === m.qid ? 'selected' : ''}>${esc(x.label)}</option>`).join('');
+  $('#dlg').showModal();
+}
+$('#dCand').addEventListener('change', e => { const m = editing; $('#dlg').close('cancel'); chooseCandidate(m, e.target.value); });
+$('#dlg').addEventListener('close', () => {
+  const m = editing; if (!m || $('#dlg').returnValue !== 'ok') return;
+  m.title = $('#dTitle').value.trim() || m.title;
+  m.year = parseInt($('#dYear').value, 10) || '';
+  m.fsk = $('#dFsk').value === '' ? null : +$('#dFsk').value;
+  m.genres = uniq($('#dGenres').value.split(',').map(s => s.trim()));
+  m.director = $('#dDir').value.trim();
+  m.note = $('#dNote').value.trim();
+  if (m.status !== 'ok') m.status = 'ok';
+  save(); render();
+});
+
+/* ---------- Export / Import ---------- */
+const HEAD = ['Titel', 'Originaltitel', 'Jahr', 'FSK', 'Freigabe CH', 'Genre', 'Regie', 'Laufzeit (Min.)', 'Land', 'Gesehen', 'Notiz', 'IMDb', 'Wikidata', 'Suchbegriff'];
+const toRow = m => [m.title || m.query, m.orig || '', m.year || '', m.fsk == null ? '' : m.fsk, m.ch || '', (m.genres || []).join(', '),
+  m.director || '', m.duration || '', m.country || '', m.seen ? 'Ja' : '', m.note || '',
+  m.imdb ? `https://www.imdb.com/title/${m.imdb}/` : '', m.qid ? `https://www.wikidata.org/wiki/${m.qid}` : '', m.query || ''];
+const stamp = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+function download(blob, name) {
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+function sheet(rows) {
+  const ws = XLSX.utils.aoa_to_sheet([HEAD, ...rows]);
+  ws['!cols'] = [34, 30, 7, 6, 11, 32, 26, 14, 20, 9, 30, 36, 36, 26].map(w => ({ wch: w }));
+  ws['!autofilter'] = { ref: ws['!ref'] };
+  ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+  return ws;
+}
+$('#xlsx').addEventListener('click', () => {
+  if (!window.XLSX) { toast('Excel-Bibliothek nicht geladen (offline?). Bitte CSV-Export nutzen.'); return; }
+  if (!movies.length) { toast('Die Liste ist leer.'); return; }
+  const wb = XLSX.utils.book_new();
+  const all = visible();
+  XLSX.utils.book_append_sheet(wb, sheet(all.map(toRow)), 'Alle Filme');
+  for (const f of [...FSKS, 'x']) {
+    const part = all.filter(m => (m.fsk == null ? 'x' : m.fsk) === f);
+    if (part.length) XLSX.utils.book_append_sheet(wb, sheet(part.map(toRow)), f === 'x' ? 'Ohne FSK' : 'FSK ' + f);
+  }
+  const gl = uniq(all.flatMap(m => m.genres || [])).sort((a, b) => a.localeCompare(b, 'de'));
+  const ov = [['FSK', 'Anzahl'], ...FSKS.map(f => ['FSK ' + f, all.filter(m => m.fsk === f).length]), ['Ohne Angabe', all.filter(m => m.fsk == null).length],
+    [], ['Genre', 'Anzahl'], ...gl.map(g => [g, all.filter(m => m.genres.includes(g)).length])];
+  const ws = XLSX.utils.aoa_to_sheet(ov); ws['!cols'] = [{ wch: 24 }, { wch: 8 }];
+  XLSX.utils.book_append_sheet(wb, ws, 'Übersicht');
+  XLSX.writeFile(wb, `Filmsammlung_${stamp()}.xlsx`);
+  toast('Excel-Datei wurde erstellt.');
+});
+$('#csv').addEventListener('click', () => {
+  if (!movies.length) { toast('Die Liste ist leer.'); return; }
+  const q = v => { v = String(v ?? ''); return /[";\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  const txt = [HEAD, ...visible().map(toRow)].map(r => r.map(q).join(';')).join('\r\n');
+  download(new Blob(['﻿' + txt], { type: 'text/csv;charset=utf-8' }), `Filmsammlung_${stamp()}.csv`);
+});
+
+$('#file').addEventListener('change', async e => {
+  const file = e.target.files[0]; e.target.value = '';
+  if (!file) return;
+  let rows;
+  try {
+    if (/\.txt$/i.test(file.name)) rows = (await file.text()).split(/\r?\n/).map(l => [l]);
+    else {
+      if (!window.XLSX) { toast('Excel-Bibliothek nicht geladen.'); return; }
+      const wb = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: '' });
+    }
+  } catch (err) { toast('Datei konnte nicht gelesen werden.'); return; }
+  const h = (rows[0] || []).map(x => String(x).trim().toLowerCase());
+  const ix = n => h.indexOf(n.toLowerCase());
+  if (ix('Titel') >= 0 && ix('FSK') >= 0) {
+    // eigener Export: ohne neue Suche wiederherstellen
+    const g = (r, n) => ix(n) >= 0 ? String(r[ix(n)] ?? '').trim() : '';
+    const list = rows.slice(1).filter(r => g(r, 'Titel')).map(r => ({
+      id: uid(), status: 'ok', title: g(r, 'Titel'), orig: g(r, 'Originaltitel'), year: parseInt(g(r, 'Jahr'), 10) || '',
+      fsk: g(r, 'FSK') === '' ? null : parseFsk([g(r, 'FSK')]), ch: g(r, 'Freigabe CH'), genres: uniq(g(r, 'Genre').split(',').map(s => s.trim())),
+      director: g(r, 'Regie'), duration: parseInt(g(r, 'Laufzeit (Min.)'), 10) || '', country: g(r, 'Land'), seen: /^(ja|x|1|true)$/i.test(g(r, 'Gesehen')),
+      note: g(r, 'Notiz'), imdb: (g(r, 'IMDb').match(/tt\d+/) || [''])[0], qid: (g(r, 'Wikidata').match(/Q\d+/) || [''])[0], query: g(r, 'Suchbegriff') || g(r, 'Titel')
+    }));
+    const known = new Set(movies.map(m => m.qid).filter(Boolean));
+    const fresh = list.filter(m => !m.qid || !known.has(m.qid));
+    movies.push(...fresh); save(); render();
+    toast(`${fresh.length} Filme aus der Datei übernommen.`);
+  } else {
+    let c = ['titel', 'title', 'film', 'name'].map(n => h.indexOf(n)).find(i => i >= 0);
+    const start = c == null ? 0 : 1; if (c == null) c = 0;
+    addTitles(rows.slice(start).map(r => r[c]));
+  }
+});
+
+/* ---------- Ereignisse ---------- */
+$('#go').addEventListener('click', () => { addTitles($('#titles').value.split(/\r?\n/)); $('#titles').value = ''; });
+$('#titles').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) $('#go').click(); });
+$('#q').addEventListener('input', render);
+$('#genre').addEventListener('change', render);
+$('#group').addEventListener('change', render);
+$('#tmdb').addEventListener('change', e => { tmdbKey = e.target.value.trim(); try { localStorage.setItem(TKEY, tmdbKey); } catch (x) {} toast(tmdbKey ? 'TMDB-Schlüssel gespeichert.' : 'TMDB-Schlüssel entfernt.'); });
+$('#refetch').addEventListener('click', () => {
+  const list = movies.filter(m => m.status !== 'loading' && (m.status !== 'ok' || m.fsk == null || !(m.genres || []).length));
+  if (!list.length) { toast('Alle Filme sind vollständig.'); return; }
+  enqueue(list);
+});
+let armed = 0;
+$('#clear').addEventListener('click', e => {
+  if (Date.now() - armed > 3000) { armed = Date.now(); e.target.textContent = 'Wirklich leeren?'; setTimeout(() => e.target.textContent = 'Liste leeren', 3000); return; }
+  movies = []; save(); render(); e.target.textContent = 'Liste leeren'; armed = 0;
+});
+$('#head').addEventListener('click', e => {
+  const b = e.target.closest('[data-sort]'); if (!b) return;
+  const k = b.dataset.sort; sort = { key: k, dir: sort.key === k ? -sort.dir : 1 }; render();
+});
+$('#chips').addEventListener('click', e => {
+  const b = e.target.closest('[data-fsk]'); if (!b) return;
+  const f = b.dataset.fsk === 'x' ? 'x' : +b.dataset.fsk;
+  fskOn.has(f) ? fskOn.delete(f) : fskOn.add(f); render();
+});
+$('#body').addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const m = movies.find(x => x.id === el.closest('tr').dataset.id); if (!m) return;
+  if (el.dataset.act === 'del') { movies = movies.filter(x => x !== m); save(); render(); toast(`«${m.title}» entfernt.`); }
+  if (el.dataset.act === 'edit') openEdit(m);
+  if (el.dataset.act === 'seen') { m.seen = el.checked; save(); render(); }
+});
+
+render();
+const pend = movies.filter(m => m.status === 'pending');
+if (pend.length) enqueue(pend);
+}
+</script>
+</body>
+</html>
