@@ -1,0 +1,46 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink-950: #060b17;
+  --color-ink-900: #0a1224;
+  --color-ink-800: #0f1a33;
+  --color-ink-700: #172544;
+  --color-ink-600: #22345c;
+  --color-neon: #39ff9f;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html, body, #root { min-height: 100%; }
+body {
+  color: #cbd5e1;
+  font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgba(57, 255, 159, 0.06), transparent 60%),
+    #060b17;
+}
+
+.panel {
+  @apply rounded-2xl border border-ink-600/60 bg-ink-900/70 backdrop-blur shadow-[0_0_0_1px_rgba(34,211,238,0.03),0_20px_50px_-20px_rgba(0,0,0,0.6)];
+}
+
+.grid-bg {
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.06) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+
+@keyframes scanline {
+  0% { top: 0%; }
+  50% { top: calc(100% - 2px); }
+  100% { top: 0%; }
+}
+.animate-scanline { animation: scanline 2.4s ease-in-out infinite; }
+
+@keyframes dash { to { stroke-dashoffset: -20; } }
+.animate-dash { animation: dash 1s linear infinite; }
+
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-thumb { background: #22345c; border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }
