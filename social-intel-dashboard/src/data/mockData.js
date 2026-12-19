@@ -286,24 +286,6 @@ function generateLinks(rng, profiles) {
   return links;
 }
 
-function generateVisualMatches(rng, profiles) {
-  return profiles
-    .map((p) => {
-      const engine = p.signals.imageReuse ? 'reverse' : p.score.breakdown.face > 0.85 ? 'face' : rng.pick(['face', 'lens']);
-      return {
-        id: `vm-${p.id}`,
-        profileId: p.id,
-        platform: p.platform,
-        engine,
-        similarity: p.score.breakdown.face,
-        cropped: rng.chance(0.3),
-        resolution: rng.pick(['1080×1080', '720×1280', '640×640', '1920×1080', '320×320']),
-        firstSeen: p.createdAt,
-      };
-    })
-    .sort((a, b) => b.similarity - a.similarity);
-}
-
 function generateTimeline(rng, profiles) {
   const events = [];
   profiles
@@ -320,55 +302,43 @@ function generateTimeline(rng, profiles) {
 }
 
 /**
- * Hauptfunktion: erzeugt einen kompletten Digital Footprint.
+ * Hauptfunktion: erzeugt einen kompletten (fiktiven) Digital Footprint.
+ * Die Bild-Treffer pro Such-Engine erzeugt `services/searchService.js`.
+ *
  * @param {string} seedInput  z. B. Dateiname+Größe oder Bild-URL
+ * @param {{ scenario?: 'match' | 'similar' | 'none' }} options
+ *   match   – Person auf mehreren Plattformen auffindbar
+ *   similar – kein exakter Treffer, nur ähnliche Gesichter (andere Personen)
+ *   none    – gar keine Treffer
  */
-export function generateFootprint(seedInput = 'demo') {
+export function generateFootprint(seedInput = 'demo', { scenario = 'match' } = {}) {
   const seed = hashString(seedInput);
   const rng = createRng(seed);
   const persona = generatePersona(rng);
 
-  const platformKeys = rng.shuffle(Object.keys(PLATFORMS));
+  let platformKeys = rng.shuffle(Object.keys(PLATFORMS));
+  if (scenario === 'similar') platformKeys = platformKeys.slice(0, rng.int(3, 4));
+  if (scenario === 'none') platformKeys = [];
+
   const profiles = [];
-  // 5–7 Plattformen mit wahrscheinlich gleicher Person, Rest = "Similar faces"
-  const sameCount = rng.int(5, 7);
+  // Szenario "match": 5–7 Plattformen mit wahrscheinlich gleicher Person, Rest = "Similar faces"
+  const sameCount = scenario === 'match' ? rng.int(5, 7) : 0;
   platformKeys.forEach((key, i) => {
     const isLikelySame = i < sameCount;
     profiles.push(generateProfile(rng, persona, key, 0, isLikelySame));
-    if (rng.chance(0.35)) profiles.push(generateProfile(rng, persona, key, 1, false));
+    if (scenario === 'match' && rng.chance(0.35)) profiles.push(generateProfile(rng, persona, key, 1, false));
   });
   profiles.sort((a, b) => b.score.total - a.score.total);
 
-  const links = generateLinks(rng, profiles);
-  const visualMatches = generateVisualMatches(rng, profiles);
-  const timeline = generateTimeline(rng, profiles);
-
-  const byPlatform = Object.keys(PLATFORMS)
-    .map((key) => ({
-      platform: key,
-      label: PLATFORMS[key].label,
-      color: PLATFORMS[key].color,
-      matches: visualMatches.filter((m) => m.platform === key).length,
-      strong: profiles.filter((p) => p.platform === key && p.score.total >= 70).length,
-    }))
-    .filter((p) => p.matches > 0)
-    .sort((a, b) => b.matches - a.matches);
-
   return {
     caseId: `SIQ-${seed.toString(16).toUpperCase().slice(0, 6)}`,
+    seed,
+    scenario,
     generatedAt: new Date().toISOString(),
     persona,
     profiles,
-    links,
-    visualMatches,
-    timeline,
-    byPlatform,
-    stats: {
-      indexedImages: rng.int(1_200_000_000, 2_400_000_000),
-      totalMatches: visualMatches.length,
-      strongIdentities: profiles.filter((p) => p.score.total >= 70).length,
-      platforms: byPlatform.length,
-      avgConfidence: Math.round(profiles.reduce((s, p) => s + p.score.total, 0) / profiles.length),
-    },
+    links: generateLinks(rng, profiles),
+    timeline: generateTimeline(rng, profiles),
+    indexedImages: rng.int(1_200_000_000, 2_400_000_000),
   };
 }
