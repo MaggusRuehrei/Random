@@ -1,0 +1,29 @@
+{
+  "package": "ch.vivosleep.watch",
+  "name": "Sleep Bridge",
+  "versionName": "1.0.0",
+  "versionCode": 1,
+  "icon": "/assets/icon.png",
+  "appCategory": ["utilities"],
+  "deviceTypeList": ["watch-square"],
+  "features": [
+    { "name": "blueos.bluetooth.ble" },
+    { "name": "blueos.hardware.sensor.sensor" },
+    { "name": "blueos.health.health" },
+    { "name": "blueos.hardware.display.brightness" }
+  ],
+  "permissions": [
+    { "name": "blueos.permission.BLUETOOTH" },
+    { "name": "watch.permission.BLUETOOTH" },
+    { "name": "watch.permission.READ_HEALTH_DATA" }
+  ],
+  "config": {
+    "designWidth": 466,
+    "background": { "features": ["blueos.bluetooth.ble"] }
+  },
+  "router": {
+    "entry": "pages/main",
+    "pages": { "pages/main": { "component": "index" } }
+  },
+  "display": { "backgroundColor": "#000000" }
+}

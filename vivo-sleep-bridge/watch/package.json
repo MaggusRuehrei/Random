@@ -1,0 +1,5 @@
+{
+  "name": "vivo-sleep-bridge-watch",
+  "private": true,
+  "scripts": { "test": "node --test" }
+}

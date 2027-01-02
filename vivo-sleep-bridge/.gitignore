@@ -1,0 +1,5 @@
+.gradle/
+build/
+local.properties
+*.pem
+node_modules/

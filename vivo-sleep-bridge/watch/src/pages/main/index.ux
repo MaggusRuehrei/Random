@@ -1,0 +1,80 @@
+<template>
+  <div class="page">
+    <text class="status">{{ status }}</text>
+    <text class="value">{{ pulse }}</text>
+    <text class="value">{{ motion }}</text>
+    <text class="small">{{ sent }}</text>
+    <text class="error">{{ error }}</text>
+    <input class="button" type="button" value="{{ screen }}" onclick="toggle" />
+  </div>
+</template>
+
+<script>
+export default {
+  data: { status: 'Startet…', pulse: '', motion: '', sent: '', error: '', screen: '' },
+
+  onShow() {
+    this.refresh()
+    this.timer = setInterval(() => this.refresh(), 1000)
+  },
+
+  onHide() {
+    clearInterval(this.timer)
+  },
+
+  onDestroy() {
+    clearInterval(this.timer)
+  },
+
+  refresh() {
+    const s = this.$app.$def.getState()
+    this.status = s.connected ? 'Verbunden' : s.error ? 'Fehler' : 'Warte auf Handy…'
+    this.pulse = 'Puls ' + (s.bpm || '–')
+    this.motion = 'Bewegung ' + (s.motion >= 0 ? s.motion.toFixed(2) : '–')
+    this.sent = (s.sent || 0) + ' gesendet'
+    this.error = s.error
+    this.screen = s.screenOn ? 'Display bleibt an' : 'Display darf aus'
+  },
+
+  toggle() {
+    this.$app.$def.toggleScreen()
+    this.refresh()
+  },
+}
+</script>
+
+<style>
+.page {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background-color: #000000;
+}
+.status {
+  font-size: 36px;
+  color: #8a8a8a;
+}
+.value {
+  font-size: 40px;
+  color: #a0a0a0;
+}
+.small {
+  font-size: 26px;
+  color: #8a8a8a;
+}
+.error {
+  font-size: 24px;
+  color: #c06050;
+  text-align: center;
+  lines: 3;
+}
+.button {
+  width: 340px;
+  height: 80px;
+  margin-top: 16px;
+  border-radius: 40px;
+  font-size: 30px;
+  color: #a0a0a0;
+  background-color: #222222;
+}
+</style>
