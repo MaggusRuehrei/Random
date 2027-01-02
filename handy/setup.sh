@@ -12,6 +12,8 @@ main() {
 
   echo "==> 1/5 Termux-Pakete"
   export DEBIAN_FRONTEND=noninteractive
+  # Ohne Auswahl nimmt pkg einen zufälligen Server weltweit, auch halb synchronisierte.
+  [ -e "$PREFIX/etc/termux/chosen_mirrors" ] || ln -sfn "$PREFIX/etc/termux/mirrors/europe" "$PREFIX/etc/termux/chosen_mirrors"
   pkg update -y
   pkg upgrade -y -o Dpkg::Options::=--force-confold
   pkg install -y proot-distro termux-api android-tools
