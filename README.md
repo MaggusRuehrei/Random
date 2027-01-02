@@ -7,3 +7,7 @@
 - Sortieren (Spaltenkopf), filtern (FSK, Genre, Suche), gruppieren (FSK / Genre), Einträge bearbeiten oder anderen Treffer wählen.
 - Export als Excel (.xlsx, mit Blättern pro FSK und Übersicht) oder CSV; Import von .xlsx/.csv/.txt.
 - Die Liste wird automatisch im Browser gespeichert.
+
+# Claude Code auf dem Handy
+
+Claude Code direkt auf Android, mit Zugriff auf Dateien und Apps: [Anleitung](handy/README.md).
