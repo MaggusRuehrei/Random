@@ -7,3 +7,7 @@
 - Sortieren (Spaltenkopf), filtern (FSK, Genre, Suche), gruppieren (FSK / Genre), Einträge bearbeiten oder anderen Treffer wählen.
 - Export als Excel (.xlsx, mit Blättern pro FSK und Übersicht) oder CSV; Import von .xlsx/.csv/.txt.
 - Die Liste wird automatisch im Browser gespeichert.
+
+---
+
+Im selben Repo: [Vivo Sleep Bridge](vivo-sleep-bridge/README.md) bringt Puls und Bewegung einer vivo WATCH GT 2 live zu Sleep as Android.

@@ -1,0 +1,51 @@
+<script>
+import sensor from '@blueos.hardware.sensor.sensor'
+import health from '@blueos.health.health'
+import brightness from '@blueos.hardware.display.brightness'
+import { createBridge } from './bridge'
+
+const PAIRING_MS = 5 * 60000
+
+let bridge = null
+let startError = ''
+let screenOn = false
+let pairing = null
+
+const keepScreen = (on) => brightness.setKeepScreenOn({ keepScreenOn: on })
+
+export default {
+  onCreate() {
+    try {
+      // Erst hier laden: fehlt BLE in der Firmware, soll die Seite das melden statt abzustürzen.
+      const bluetooth = require('@blueos.bluetooth.ble')
+      bridge = createBridge({
+        sensor,
+        health,
+        ble: (bluetooth.default || bluetooth).BLE,
+        // Verbunden hält BLE die App im Hintergrund am Leben, der Bildschirm darf aus.
+        onConnected: () => keepScreen(screenOn),
+      })
+      bridge.start()
+      keepScreen(true)
+      pairing = setTimeout(() => keepScreen(screenOn), PAIRING_MS)
+    } catch (e) {
+      startError = 'Start: ' + ((e && e.message) || e)
+    }
+  },
+
+  onDestroy() {
+    clearTimeout(pairing)
+    if (bridge) bridge.stop()
+  },
+
+  getState() {
+    const s = bridge ? bridge.state : {}
+    return Object.assign({}, s, { error: startError || s.error || '', screenOn })
+  },
+
+  toggleScreen() {
+    screenOn = !screenOn
+    keepScreen(screenOn)
+  },
+}
+</script>
